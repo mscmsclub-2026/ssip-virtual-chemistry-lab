@@ -590,42 +590,60 @@ function toUnicodeSub(text = "") {
     async function runExperiment() {
   if (state.busy) return;
   state.busy = true;
-const precip = document.getElementById("precip");
-      let a = "";
-let b = "";
-let ind = "";
+
+  const $ = (id) => document.getElementById(id);
+  const a = $("reagentA")?.value ?? "";
+  const b = $("reagentB")?.value ?? "";
+  const ind = $("indicator")?.value ?? "";
+
+  const beakerA = $("beakerA");
+  const beakerB = $("beakerB");
+  const streamL = $("streamL");
+  const streamR = $("streamR");
+  const mixLiquid = $("mixLiquid");
+  const mixVisual = $("mixVisual");
+  const precip = $("precip");
+  const bubbles = $("bubbles");
+
   try {
-    a = document.getElementById("reagentA").value;
-b = document.getElementById("reagentB").value;
-ind = document.getElementById("indicator").value;
+    bubbles?.classList.remove("active");
+    mixVisual?.classList.remove("dissolved");
+    if (mixVisual) mixVisual.innerHTML = "";
+    if (precip) precip.style.height = "0%";
+    if (mixLiquid) mixLiquid.style.height = "15%";
+    beakerA?.classList.add("pour-left");
 
-    const beakerA = document.getElementById("beakerA");
-    const beakerB = document.getElementById("beakerB");
-    const streamL = document.getElementById("streamL");
-    const streamR = document.getElementById("streamR");
-    const mixLiquid = document.getElementById("mixLiquid");
-    const mixVisual = document.getElementById("mixVisual");
-    const bubbles = document.getElementById("bubbles");
-
-    bubbles.classList.remove("active");
-    mixVisual.classList.remove("dissolved");
-
-    const res =
+    const rawRes =
       (typeof findReaction === "function" && (await findReaction(a, b, ind))) ||
-      (typeof state !== "undefined" && state.currentReaction) ||
+      (typeof reactionsEngine?.findReaction === "function" &&
+        (await reactionsEngine.findReaction(a, b, ind))) ||
+      state?.currentReaction ||
       {};
 
-    const ph = res.ph ?? "-";
+    const res = rawRes || {};
+    const eq = res.equation || res.eq || "";
+    const ph = res.ph ?? res.pH ?? "-";
+    const color = res.color || res.resultColor || "";
+    const obs = res.resultGu || res.observationGu || res.observation || "";
 
-    document.getElementById("equation").innerHTML = formatFormulaHtml(res.equation || "");
-    document.getElementById("ph").textContent = ph;
-    document.getElementById("color").textContent = res.color || "";
+    if ($("equation")) {
+      $("equation").innerHTML =
+        typeof formatFormulaHtml === "function" ? formatFormulaHtml(eq) : eq;
+    }
+    if ($("ph")) $("ph").textContent = ph;
+    if ($("color")) $("color").textContent = color;
 
-    document.getElementById("obsBox").hidden = false;
-    document.getElementById("observation").innerHTML = formatFormulaHtml(res.resultGu || "");
+    if ($("obsBox")) $("obsBox").hidden = false;
+    if ($("observation")) {
+      $("observation").innerHTML =
+        typeof formatFormulaHtml === "function" ? formatFormulaHtml(obs) : obs;
+    }
+  } catch (err) {
+    console.error("runExperiment error:", err);
   } finally {
     state.busy = false;
   }
+}
 
       if (mixVisual) mixVisual.innerHTML = "";
       if (precip) precip.style.height = "0%";
