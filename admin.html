@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="gu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SSIP Lab Admin</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, "Noto Sans Gujarati", sans-serif; background: #060b16; color: #f8fafc; padding: 1.5rem; }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    .card { background: #0f172a; border: 1px solid rgba(148,163,184,0.25); border-radius: 18px; padding: 1.35rem; margin-bottom: 1.1rem; }
+    input, select, button { padding: 0.72rem 0.85rem; border-radius: 11px; border: 1px solid rgba(148,163,184,0.3); background: #0b1324; color: #fff; margin: 0.25rem 0; font-size: 0.95rem; }
+    .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem; }
+    @media (max-width: 720px) { .row { grid-template-columns: 1fr; } }
+    button.primary { background: linear-gradient(135deg, #2563eb, #38bdf8); border: 0; font-weight: 700; cursor: pointer; }
+    .actions { display: flex; gap: 0.55rem; flex-wrap: wrap; margin-top: 0.85rem; }
+    .grades-pick { display: flex; gap: 0.8rem; flex-wrap: wrap; margin: 0.65rem 0 0.2rem; }
+    .grades-pick label { display: inline-flex; align-items: center; gap: 0.4rem; background: #0b1324; border: 1px solid rgba(148,163,184,0.28); padding: 0.45rem 0.75rem; border-radius: 999px; cursor: pointer; }
+    .item { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.7rem 0.9rem; border: 1px solid rgba(148,163,184,0.2); border-radius: 12px; margin-top: 0.5rem; background: #0b1324; }
+    .danger { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.5); cursor: pointer; }
+    a { color: #38bdf8; text-decoration: none; font-weight: 600; }
+    .muted { color: #94a3b8; font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.1rem">
+      <h1 style="margin:0;font-size:1.7rem">Local Admin Panel</h1>
+      <a href="./index.html">← Back to Lab</a>
+    </div>
+
+    <div id="lockCard" class="card">
+      <label>Student Admin PIN (default: <code>1234</code>)</label><br />
+      <input id="pinInput" type="password" placeholder="PIN" />
+      <button id="unlockBtn" class="primary" type="button">Unlock</button>
+    </div>
+
+    <div id="panel" hidden>
+      <div class="card">
+        <h3>1. Add / Update Reagent</h3>
+        <div class="row">
+          <input id="regId" placeholder="ID (e.g. Al)" />
+          <input id="regGu" placeholder="નામ (ગુજરાતી)" />
+          <input id="regEn" placeholder="Name (English)" />
+          <select id="regState">
+            <option value="solid">solid</option>
+            <option value="liquid">liquid</option>
+            <option value="gas">gas</option>
+            <option value="aq">aq</option>
+          </select>
+          <select id="regForm">
+            <option value="granules">granules</option>
+            <option value="ribbon">ribbon</option>
+            <option value="wire">wire</option>
+            <option value="liquid">liquid</option>
+          </select>
+          <input id="regColor" placeholder="Color (e.g. #cbd5e1)" />
+        </div>
+        <input id="regImg" style="width:100%" placeholder="Optional Metal Image URL (empty = auto animation)" />
+        <label style="display:inline-flex;align-items:center;gap:0.4rem;margin-top:0.4rem"><input id="regDissolves" type="checkbox" /> Dissolves on reaction</label><br />
+        <button id="saveRegBtn" class="primary" type="button">Save Reagent</button>
+      </div>
+
+      <div class="card">
+        <h3>2. Add Reaction + Full Result (ધોરણ મુજબ)</h3>
+        <div class="row">
+          <input id="rxA" placeholder="Reagent A ID (e.g. HCl)" />
+          <input id="rxB" placeholder="Reagent B ID (e.g. Mg)" />
+          <input id="rxEq" placeholder="Equation (e.g. Mg + 2HCl → MgCl₂ + H₂↑)" />
+          <input id="rxPh" type="number" step="0.5" min="0" max="14" value="7" placeholder="pH (0-14)" />
+          <select id="rxColor">
+            <option value="clear">clear</option>
+            <option value="pink">pink</option>
+            <option value="pale-green">pale-green</option>
+            <option value="blue">blue</option>
+          </select>
+          <select id="rxPrecip">
+            <option value="none">precipitate: none</option>
+            <option value="copper">precipitate: copper</option>
+            <option value="blue">precipitate: blue</option>
+          </select>
+        </div>
+        <div class="row" style="margin-top:0.35rem">
+          <input id="rxResGu" placeholder="Observation / Result (GU)" />
+          <input id="rxResEn" placeholder="Observation / Result (EN)" />
+          <input id="rxAlert" placeholder="Safety Alert (optional)" />
+        </div>
+        <div class="grades-pick">
+          <label><input class="rxGrade" type="checkbox" value="6-8" /> ધોરણ 6–8</label>
+          <label><input class="rxGrade" type="checkbox" value="9-10" checked /> ધોરણ 9–10</label>
+          <label><input class="rxGrade" type="checkbox" value="11-12" /> ધોરણ 11–12</label>
+        </div>
+        <div class="actions">
+          <label style="display:inline-flex;align-items:center;gap:0.4rem"><input id="rxBubbles" type="checkbox" /> Bubbles</label>
+          <button id="draftBtn" type="button">Auto-Fill Draft</button>
+          <button id="saveRxBtn" class="primary" type="button">Save Reaction</button>
+        </div>
+        <div id="rxList"></div>
+      </div>
+
+      <div class="card">
+        <h3>3. Add Quiz Question</h3>
+        <div class="row">
+          <select id="qGrade"><option value="6-8">6-8</option><option value="9-10">9-10</option><option value="11-12">11-12</option></select>
+          <input id="qText" placeholder="Question (GU)" />
+          <input id="qOpts" placeholder="4 options comma-separated" />
+          <input id="qAns" type="number" min="0" max="3" value="0" placeholder="Correct index (0-3)" />
+          <input id="qReason" placeholder="Reason (GU)" />
+        </div>
+        <button id="saveQBtn" class="primary" type="button">Save Quiz</button>
+      </div>
+
+      <div class="card">
+        <h3>Export JSON (for GitHub / data folder)</h3>
+        <div class="actions">
+          <button id="dlReagents" type="button">Download reagents.json</button>
+          <button id="dlReactions" type="button">Download reactions.json</button>
+          <button id="dlQuiz" type="button">Download quiz.json</button>
+          <button id="resetLocal" type="button">Clear Local Overrides</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { loadLabData, saveLocalLabData, clearLocalLabData } from "./engine/reactions.js";
+
+    const PIN = "1234";
+    let data = { reagents: {}, reactions: [], quiz: [] };
+
+    function renderReactionsList() {
+      const wrap = document.getElementById("rxList");
+      wrap.innerHTML = "";
+      data.reactions.forEach((rx, idx) => {
+        const div = document.createElement("div");
+        div.className = "item";
+        const grades = (rx.grades || []).join(", ");
+        div.innerHTML = `<div><strong>${(rx.pair || []).join(" + ")}</strong> <span class="muted">[${grades}]</span><br><span class="muted">${rx.equation} — ${rx.resultGu || ""}</span></div>`;
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "danger";
+        del.textContent = "Delete";
+        del.addEventListener("click", () => {
+          data.reactions.splice(idx, 1);
+          saveLocalLabData(data);
+          renderReactionsList();
+        });
+        div.appendChild(del);
+        wrap.appendChild(div);
+      });
+    }
+
+    document.getElementById("unlockBtn").addEventListener("click", async () => {
+      if (document.getElementById("pinInput").value !== PIN) return alert("Wrong PIN");
+      data = await loadLabData();
+      document.getElementById("lockCard").hidden = true;
+      document.getElementById("panel").hidden = false;
+      renderReactionsList();
+    });
+
+    document.getElementById("draftBtn").addEventListener("click", () => {
+      const a = document.getElementById("rxA").value.trim() || "A";
+      const b = document.getElementById("rxB").value.trim() || "B";
+      if (!document.getElementById("rxEq").value.trim()) document.getElementById("rxEq").value = `${a} + ${b} → Products`;
+      if (!document.getElementById("rxResGu").value.trim()) document.getElementById("rxResGu").value = `${a} અને ${b} મિશ્ર કરતાં પ્રક્રિયા નોંધાઈ.`;
+      if (!document.getElementById("rxResEn").value.trim()) document.getElementById("rxResEn").value = `Reaction observed between ${a} and ${b}.`;
+    });
+
+    document.getElementById("saveRegBtn").addEventListener("click", () => {
+      const id = document.getElementById("regId").value.trim();
+      if (!id) return;
+      data.reagents[id] = {
+        id,
+        nameGu: document.getElementById("regGu").value.trim() || id,
+        nameEn: document.getElementById("regEn").value.trim() || id,
+        state: document.getElementById("regState").value,
+        form: document.getElementById("regForm").value,
+        color: document.getElementById("regColor").value.trim() || "#9ca3af",
+        imageUrl: document.getElementById("regImg").value.trim(),
+        dissolves: document.getElementById("regDissolves").checked
+      };
+      saveLocalLabData(data);
+      alert("Reagent saved locally!");
+    });
+
+    document.getElementById("saveRxBtn").addEventListener("click", () => {
+      const a = document.getElementById("rxA").value.trim();
+      const b = document.getElementById("rxB").value.trim();
+      if (!a || !b) return alert("Reagent A અને B બંને લખો.");
+      const grades = [...document.querySelectorAll(".rxGrade:checked")].map((el) => el.value);
+      data.reactions.push({
+        pair: [a, b],
+        grades: grades.length ? grades : ["9-10"],
+        equation: document.getElementById("rxEq").value.trim() || `${a} + ${b}`,
+        ph: Number(document.getElementById("rxPh").value ?? 7),
+        color: document.getElementById("rxColor").value || "clear",
+        indicatorColors: {},
+        bubbles: document.getElementById("rxBubbles").checked,
+        precipitate: document.getElementById("rxPrecip").value || "none",
+        resultGu: document.getElementById("rxResGu").value.trim() || "પ્રક્રિયા પૂર્ણ.",
+        resultEn: document.getElementById("rxResEn").value.trim() || "Reaction completed.",
+        alert: document.getElementById("rxAlert").value.trim()
+      });
+      saveLocalLabData(data);
+      renderReactionsList();
+      alert("Reaction + result saved locally!");
+    });
+
+    document.getElementById("saveQBtn").addEventListener("click", () => {
+      const opts = document.getElementById("qOpts").value.split(",").map((s) => s.trim()).filter(Boolean);
+      if (opts.length < 2) return;
+      data.quiz.push({
+        grade: document.getElementById("qGrade").value,
+        qGu: document.getElementById("qText").value.trim(),
+        options: opts,
+        answer: Number(document.getElementById("qAns").value || 0),
+        reasonGu: document.getElementById("qReason").value.trim()
+      });
+      saveLocalLabData(data);
+      alert("Quiz question saved locally!");
+    });
+
+    const download = (name, obj) => {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+    };
+
+    document.getElementById("dlReagents").addEventListener("click", () => download("reagents.json", data.reagents));
+    document.getElementById("dlReactions").addEventListener("click", () => download("reactions.json", data.reactions));
+    document.getElementById("dlQuiz").addEventListener("click", () => download("quiz.json", data.quiz));
+    document.getElementById("resetLocal").addEventListener("click", () => { clearLocalLabData(); alert("Local overrides cleared."); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="gu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>રસાયણસેતુ — ડિજિટલ પ્રયોગશાળા</title>
+  <style>
+    :root {
+      --bg: #060b16;
+      --surface: rgba(15, 23, 42, 0.92);
+      --border: rgba(148, 163, 184, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-2: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-size: 16px;
+      font-family: system-ui, -apple-system, "Noto Sans Gujarati", sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(37, 99, 235, 0.3), transparent 44%),
+        radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.24), transparent 44%),
+        var(--bg);
+    }
+
+    /* === 1. TOP NAVBAR === */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(18px);
+      background: rgba(6, 11, 22, 0.95);
+      border-bottom: 1.5px solid rgba(56, 189, 248, 0.26);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    }
+    .nav-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 1.45rem;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+    .brand-badge {
+      padding: 0.45rem 0.9rem;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary-2), var(--primary));
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 800;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+    }
+    .tabs, .nav-actions {
+      display: flex;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* === SHARED EQUAL TAB / BUTTON STYLE === */
+    .tab, .grade-btn, .ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 92px;
+      padding: 0.65rem 1.15rem;
+      border-radius: 12px;
+      border: 1.5px solid rgba(148, 163, 184, 0.32);
+      background: rgba(15, 23, 42, 0.82);
+      color: #e2e8f0;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+    .tab:hover, .grade-btn:hover, .ghost:hover {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.16);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+    .tab.active, .grade-btn.active {
+      background: linear-gradient(135deg, var(--primary-2), var(--primary));
+      color: #fff;
+      border-color: rgba(125, 211, 252, 0.78);
+      font-weight: 700;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+    }
+
+    /* === CONTAINER & HERO === */
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 1.6rem 1.5rem 3.5rem;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .hero {
+      padding: 2.1rem 2.3rem;
+      border-radius: 26px;
+      margin-bottom: 1.1rem;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(15, 23, 42, 0.94));
+      border: 1.5px solid rgba(56, 189, 248, 0.3);
+      display: flex;
+      justify-content: space-between;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+      align-items: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.3);
+    }
+    .hero h1 {
+      margin: 0 0 0.45rem;
+      font-size: clamp(2rem, 3.5vw, 2.85rem);
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .hero p { margin: 0; color: #cbd5e1; font-size: 1.12rem; }
+    .grade-pill {
+      padding: 0.7rem 1.35rem;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 1.02rem;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      color: #f0f9ff;
+    }
+
+    /* === 2. SEPARATE GRADE BAR === */
+    .grade-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+      padding: 0.9rem 1.2rem;
+      margin-bottom: 1.25rem;
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1.5px solid var(--border);
+    }
+    .grade-bar-label { font-weight: 700; color: #cbd5e1; font-size: 0.98rem; }
+    .grades { display: flex; gap: 0.55rem; flex-wrap: wrap; }
+
+    /* === PRESETS & GRID === */
+    .presets { display: flex; gap: 0.55rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .preset-chip {
+      border: 1.5px solid var(--border);
+      background: rgba(15, 23, 42, 0.82);
+      color: #e2e8f0;
+      padding: 0.55rem 1rem;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    .preset-chip:hover { border-color: var(--primary); background: rgba(37, 99, 235, 0.25); }
+    .grid { display: grid; grid-template-columns: 0.88fr 1.32fr; gap: 1.4rem; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 22px;
+      padding: 1.5rem;
+    }
+    .field { margin-bottom: 1.05rem; }
+    label { display: block; font-size: 0.98rem; color: #cbd5e1; margin-bottom: 0.4rem; font-weight: 600; }
+    select {
+      width: 100%;
+      padding: 0.88rem 1rem;
+      border-radius: 14px;
+      font-size: 1rem;
+      border: 1.5px solid var(--border);
+      background: #0b1324;
+      color: var(--text);
+    }
+    .actions { display: flex; gap: 0.75rem; margin-top: 0.85rem; }
+    .btn-primary {
+      flex: 1;
+      padding: 0.95rem;
+      border: 0;
+      border-radius: 14px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1.05rem;
+      background: linear-gradient(135deg, var(--primary-2), var(--primary));
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+    }
+    .btn-secondary {
+      padding: 0.95rem 1.25rem;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    /* === BEAKERS === */
+    .stage {
+      background: rgba(2, 6, 23, 0.85);
+      border: 1.5px dashed rgba(148, 163, 184, 0.35);
+      border-radius: 18px;
+      padding: 1.4rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+    .top-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      min-height: 196px;
+      position: relative;
+    }
+    .beaker-unit { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+    .beaker {
+      width: 118px;
+      height: 148px;
+      border: 3px solid rgba(248, 250, 252, 0.88);
+      border-top: 0;
+      border-radius: 0 0 22px 22px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(90deg, rgba(255,255,255,0.14), rgba(255,255,255,0.02) 35%, rgba(255,255,255,0.09));
+      transition: transform 0.7s ease;
+    }
+    .beaker::after {
+      content: "";
+      position: absolute;
+      right: 7px;
+      top: 18px;
+      width: 14px;
+      height: 82px;
+      background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.38) 0 2px, transparent 2px 14px);
+      pointer-events: none;
+    }
+    .beaker.mix { width: 224px; height: 204px; border-radius: 0 0 30px 30px; }
+    .liquid { position: absolute; left: 0; right: 0; bottom: 0; height: 0%; transition: height 0.6s ease, background 0.6s ease; }
+    .visual-layer {
+      position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
+      padding-bottom: 8px; pointer-events: none; transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .visual-layer.dissolved { opacity: 0; transform: scale(0.3); }
+    .metal-img { max-width: 74%; max-height: 58%; object-fit: contain; }
+    .auto-ribbon { width: 70%; height: 12px; border-radius: 999px; background: linear-gradient(90deg, #94a3b8, #f8fafc, #94a3b8); transform: rotate(-18deg); margin-bottom: 28px; }
+    .auto-wire { width: 72%; height: 6px; border-radius: 999px; background: #ea580c; transform: rotate(12deg); margin-bottom: 24px; }
+    .auto-granules { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; width: 82%; }
+    .grain { width: 12px; height: 8px; border-radius: 45% 55% 40% 60%; }
+    .gas-tag { position: absolute; top: 8px; right: 8px; font-size: 0.75rem; padding: 0.18rem 0.55rem; border-radius: 999px; background: rgba(56, 189, 248, 0.22); border: 1px solid rgba(56, 189, 248, 0.55); }
+    .precipitate { position: absolute; left: 0; right: 0; bottom: 0; height: 0; transition: height 0.6s ease; }
+    .pour-left { transform: translate(84px, 42px) rotate(56deg); }
+    .pour-right { transform: translate(-84px, 42px) rotate(-56deg); }
+    .stream { position: absolute; top: 102px; width: 9px; height: 0; opacity: 0; border-radius: 999px; transition: height 0.35s, opacity 0.25s; }
+    .stream.left { left: 36%; background: rgba(56, 189, 248, 0.88); }
+    .stream.right { right: 36%; background: rgba(244, 114, 182, 0.88); }
+    .stream.active { height: 146px; opacity: 1; }
+    .bubbles { position: absolute; inset: 0; display: none; pointer-events: none; }
+    .bubbles.active { display: block; }
+    .bubble { position: absolute; bottom: 10px; width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.85); animation: rise 1.3s infinite ease-in; }
+    .bubble:nth-child(1) { left: 22%; }
+    .bubble:nth-child(2) { left: 48%; width: 14px; height: 14px; animation-delay: 0.35s; }
+    .bubble:nth-child(3) { left: 72%; animation-delay: 0.7s; }
+    @keyframes rise { 0% { transform: translateY(0); opacity: 0.95; } 100% { transform: translateY(-160px); opacity: 0; } }
+
+    .ph-bar { width: 100%; height: 14px; border-radius: 999px; margin-top: 1.05rem; position: relative; background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e, #06b6d4, #6366f1); }
+    .ph-marker { position: absolute; top: -5px; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 3px solid #0f172a; transform: translateX(-50%); left: 50%; transition: left 0.4s; }
+
+    /* === STATS: FULL EQUATION + COMPACT pH & COLOR === */
+    .stats {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(90px, 0.65fr) minmax(115px, 0.8fr);
+      gap: 0.75rem;
+      margin-top: 1rem;
+      align-items: stretch;
+    }
+    @media (max-width: 720px) { .stats { grid-template-columns: 1fr; } }
+    .stat {
+      background: #0b1324;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 0.85rem 1rem;
+      min-width: 0;
+    }
+    .stat small { display: block; color: var(--muted); font-size: 0.8rem; margin-bottom: 0.2rem; }
+    .stat strong {
+      display: block;
+      font-size: 1.02rem;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .stat.compact { padding: 0.7rem 0.85rem; }
+    .stat.compact strong { font-size: 0.92rem; }
+
+    .obs { margin-top: 0.95rem; padding: 0.95rem 1.15rem; border-radius: 14px; background: rgba(34, 197, 94, 0.14); border: 1.5px solid rgba(34, 197, 94, 0.45); }
+    .alert { margin-top: 0.75rem; padding: 0.85rem 1.15rem; border-radius: 14px; background: rgba(245, 158, 11, 0.16); border: 1.5px solid rgba(245, 158, 11, 0.48); color: #fde68a; }
+    .quiz-opt { display: block; width: 100%; text-align: left; margin: 0.5rem 0; padding: 0.9rem 1rem; border-radius: 14px; border: 1.5px solid var(--border); background: #0b1324; color: var(--text); cursor: pointer; font-size: 1rem; }
+    .quiz-opt.ok { border-color: #22c55e; background: rgba(34, 197, 94, 0.18); }
+    .quiz-opt.bad { border-color: #ef4444; background: rgba(239, 68, 68, 0.18); }
+    iframe.gform { width: 100%; height: 700px; border: 0; border-radius: 16px; background: #fff; }
+    .muted { color: var(--muted); }
+    sub { font-size: 0.72em; line-height: 0; position: relative; vertical-align: baseline; bottom: -0.22em; }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="nav-inner">
+      <div class="brand"><span class="brand-badge">MSC's</span><span>રસાયણસેતુ</span></div>
+      <div class="tabs">
+        <button class="tab active" data-tab="lab" type="button">Lab</button>
+        <button class="tab" data-tab="quiz" type="button">Quiz</button>
+        <button class="tab" data-tab="review" type="button">Review</button>
+        <button class="tab" data-tab="contact" type="button">Contact Us</button>
+      </div>
+      <div class="nav-actions">
+        <a class="ghost" href="./admin.html">Admin</a>
+        <button id="langBtn" class="ghost" type="button">EN / ગુજ</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1 id="heroTitle">રસાયણસેતુ</h1>
+        <p id="heroSub">ડિજિટલ પ્રયોગશાળા</p>
+      </div>
+      <span id="gradeBadge" class="grade-pill">Grade: All</span>
+    </section>
+
+    <div class="grade-bar" aria-label="Grade selector">
+      <span class="grade-bar-label">ધોરણ પસંદ કરો:</span>
+      <div class="grades">
+        <button class="grade-btn active" data-grade="all" type="button">All</button>
+        <button class="grade-btn" data-grade="6-8" type="button">6–8</button>
+        <button class="grade-btn" data-grade="9-10" type="button">9–10</button>
+        <button class="grade-btn" data-grade="11-12" type="button">11–12</button>
+      </div>
+    </div>
+
+    <!-- LAB TAB -->
+    <section id="panel-lab" class="panel active">
+      <div id="presets" class="presets"></div>
+      <div class="grid">
+        <div class="card">
+          <div class="field"><label for="reagentA">બીકર 1 (Reagent A)</label><select id="reagentA"></select></div>
+          <div class="field"><label for="reagentB">બીકર 2 (Reagent B)</label><select id="reagentB"></select></div>
+          <div class="field">
+            <label for="indicator">સૂચક (Indicator)</label>
+            <select id="indicator">
+              <option value="phenolphthalein">Phenolphthalein</option>
+              <option value="">None / કોઈ નહીં</option>
+            </select>
+          </div>
+          <div class="actions">
+            <button id="runBtn" class="btn-primary" type="button">પ્રયોગ ચલાવો</button>
+            <button id="resetBtn" class="btn-secondary" type="button">રીસેટ</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="stage">
+            <div class="top-row">
+              <div class="beaker-unit">
+                <div id="beakerA" class="beaker"><div class="liquid"></div><div class="visual-layer"></div></div>
+                <small id="metaA" class="muted"></small>
+              </div>
+              <div id="streamL" class="stream left"></div>
+              <div id="streamR" class="stream right"></div>
+              <div class="beaker-unit">
+                <div id="beakerB" class="beaker"><div class="liquid"></div><div class="visual-layer"></div></div>
+                <small id="metaB" class="muted"></small>
+              </div>
+            </div>
+
+            <div class="beaker-unit">
+              <div id="beakerMix" class="beaker mix">
+                <div id="mixLiquid" class="liquid" style="height:14%;background:rgba(148,163,184,0.25)"></div>
+                <div id="mixVisual" class="visual-layer"></div>
+                <div id="precipitate" class="precipitate"></div>
+                <div id="bubbles" class="bubbles"><span class="bubble"></span><span class="bubble"></span><span class="bubble"></span></div>
+              </div>
+              <small class="muted">બીકર 3 (મિશ્રણ)</small>
+            </div>
+          </div>
+
+          <div class="ph-bar"><div id="phMarker" class="ph-marker"></div></div>
+          <div class="stats">
+            <div class="stat"><small>સમીકરણ</small><strong id="equation">—</strong></div>
+            <div class="stat compact"><small>pH</small><strong id="ph">—</strong></div>
+            <div class="stat compact"><small>રંગ</small><strong id="color">—</strong></div>
+          </div>
+          <div id="obsBox" class="obs" hidden><strong>અવલોકન:</strong> <span id="observation"></span></div>
+          <div id="alertBox" class="alert" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUIZ TAB -->
+    <section id="panel-quiz" class="panel">
+      <div class="card">
+        <h2 id="qTitle">ક્વિઝ</h2>
+        <div id="quizBox"></div>
+      </div>
+    </section>
+
+    <!-- REVIEW TAB -->
+    <section id="panel-review" class="panel">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:0.8rem">
+          <h2 style="margin:0">રિવ્યુ / ફીડબેક (Google Form)</h2>
+          <a class="ghost" target="_blank" rel="noopener" href="https://docs.google.com/forms/d/e/1FAIpQLSf2ERO3l9Qk5wmbIt0cfWmuMTWP9TMk7KZ_SlyBv6cCu3sPVw/viewform">New Tab માં ખોલો</a>
+        </div>
+        <iframe class="gform" src="https://docs.google.com/forms/d/e/1FAIpQLSf2ERO3l9Qk5wmbIt0cfWmuMTWP9TMk7KZ_SlyBv6cCu3sPVw/viewform?embedded=true"></iframe>
+      </div>
+    </section>
+
+    <!-- CONTACT TAB -->
+    <section id="panel-contact" class="panel">
+      <div class="card">
+        <h2>Contact Us</h2>
+        <p class="muted">SSIP Virtual Chemistry Lab Project — ગુજરાતી અને English માધ્યમના વિદ્યાર્થીઓ માટે.</p>
+        <p><strong>પ્રોજેક્ટ:</strong> SSIP Chemistry Lab</p>
+        <p><strong>ઈમેલ:</strong> ssip-lab@example.edu.in</p>
+        <p><strong>સ્થળ:</strong> Gujarat, India</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { loadLabData, evaluateReaction, filterReactionsByGrade } from "./engine/reactions.js";
+
+    const LIQUID_MAP = {
+      clear: "rgba(226, 232, 240, 0.35)",
+      pink: "rgba(244, 114, 182, 0.82)",
+      "pale-green": "rgba(74, 222, 128, 0.72)",
+      blue: "rgba(56, 189, 248, 0.82)"
+    };
+    const PRECIP_MAP = {
+      none: { height: "0%", bg: "transparent" },
+      copper: { height: "18%", bg: "#b45309" },
+      blue: { height: "20%", bg: "#0284c7" }
+    };
+    const STATE_GU = {
+      solid: "ઘન",
+      liquid: "પ્રવાહી",
+      aq: "જલીય દ્રાવણ",
+      gas: "વાયુ"
+    };
+
+    let state = { reagents: {}, reactions: [], quiz: [], grade: "all", lang: "gu", busy: false };
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    function stateLabelGu(s) {
+      return STATE_GU[s] || s || "";
+    }
+
+    function renderReagentVisual(beakerEl, key) {
+      const r = state.reagents[key];
+      const liquidEl = beakerEl.querySelector(".liquid");
+      const layerEl = beakerEl.querySelector(".visual-layer");
+      beakerEl.querySelectorAll(".gas-tag").forEach((n) => n.remove());
+      layerEl.classList.remove("dissolved");
+      layerEl.innerHTML = "";
+
+      if (!r) return;
+      if (r.state === "gas") {
+        const tag = document.createElement("span");
+        tag.className = "gas-tag";
+        tag.textContent = "વાયુ";
+        beakerEl.appendChild(tag);
+      }
+      if (r.state === "aq" || r.state === "liquid") {
+        liquidEl.style.height = "62%";
+        liquidEl.style.background = r.color || "rgba(148,163,184,0.35)";
+      } else {
+        liquidEl.style.height = "0%";
+      }
+      if (r.state === "solid") {
+        if (r.imageUrl) {
+          const img = document.createElement("img");
+          img.className = "metal-img";
+          img.src = r.imageUrl;
+          img.alt = r.nameEn || key;
+          img.onerror = () => { img.remove(); renderAutoMetal(layerEl, r); };
+          layerEl.appendChild(img);
+        } else {
+          renderAutoMetal(layerEl, r);
+        }
+      }
+    }
+
+    function renderAutoMetal(layerEl, r) {
+      if (r.form === "ribbon") {
+        const d = document.createElement("div");
+        d.className = "auto-ribbon";
+        layerEl.appendChild(d);
+      } else if (r.form === "wire") {
+        const d = document.createElement("div");
+        d.className = "auto-wire";
+        layerEl.appendChild(d);
+      } else {
+        const box = document.createElement("div");
+        box.className = "auto-granules";
+        for (let i = 0; i < 12; i++) {
+          const g = document.createElement("span");
+          g.className = "grain";
+          g.style.background = r.color || "#9ca3af";
+          box.appendChild(g);
+        }
+        layerEl.appendChild(box);
+      }
+    }
+const SUB_MAP = { "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄", "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉" };
+function toUnicodeSub(text = "") {
+  return String(text).replace(/([A-Za-z)\]])(\d+)/g, (_, sym, digits) =>
+    sym + digits.replace(/\d/g, (d) => SUB_MAP[d] || d)
+  );
+}
+
+    function populateSelects() {
+      const aSel = document.getElementById("reagentA");
+      const bSel = document.getElementById("reagentB");
+      const prevA = aSel.value, prevB = bSel.value;
+      aSel.innerHTML = ""; bSel.innerHTML = "";
+      for (const [id, r] of Object.entries(state.reagents)) {
+        const baseName = state.lang === "gu" ? r.nameGu : r.nameEn;
+        const formula = toUnicodeSub(r.formula || id);
+        const label = `${baseName} (${formula})`;
+        aSel.add(new Option(label, id));
+        bSel.add(new Option(label, id));
+      }
+      const keys = Object.keys(state.reagents);
+      aSel.value = state.reagents[prevA] ? prevA : keys[0] || "";
+      bSel.value = state.reagents[prevB] ? prevB : keys[2] || keys[1] || "";
+      syncBeakers();
+    }
+
+    function renderPresets() {
+      const wrap = document.getElementById("presets");
+      const list = filterReactionsByGrade(state.reactions, state.grade);
+      wrap.innerHTML = "";
+      if (!list.length) {
+        wrap.innerHTML = `<span class="muted">આ ધોરણ (${state.grade}) માટે હજી પ્રયોગો નથી. Admin માંથી ઉમેરો.</span>`;
+        return;
+      }
+      list.forEach((rx) => {
+        const [a, b] = rx.pair || [];
+        if (!a || !b) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset-chip";
+        btn.innerHTML = `${formatFormulaHtml(a)} + ${formatFormulaHtml(b)}`;
+        btn.addEventListener("click", () => {
+          if (state.reagents[a]) document.getElementById("reagentA").value = a;
+          if (state.reagents[b]) document.getElementById("reagentB").value = b;
+          syncBeakers();
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function syncBeakers() {
+      const a = document.getElementById("reagentA").value;
+      const b = document.getElementById("reagentB").value;
+      renderReagentVisual(document.getElementById("beakerA"), a);
+      renderReagentVisual(document.getElementById("beakerB"), b);
+      document.getElementById("metaA").textContent = state.reagents[a]?.state ? `અવસ્થા: ${stateLabelGu(state.reagents[a].state)}` : "";
+      document.getElementById("metaB").textContent = state.reagents[b]?.state ? `અવસ્થા: ${stateLabelGu(state.reagents[b].state)}` : "";
+    }
+
+    async function runExperiment() {document.getElementById("equation").innerHTML = formatFormulaHtml(res.equation);
+document.getElementById("ph").textContent = ph;
+document.getElementById("color").textContent = res.color;
+
+document.getElementById("obsBox").hidden = false;
+document.getElementById("observation").innerHTML = formatFormulaHtml(res.resultGu);
+      if (state.busy) return;
+      state.busy = true;
+      const a = document.getElementById("reagentA").value;
+      const b = document.getElementById("reagentB").value;
+      const ind = document.getElementById("indicator").value;
+
+      const beakerA = document.getElementById("beakerA");
+      const beakerB = document.getElementById("beakerB");
+      const streamL = document.getElementById("streamL");
+      const streamR = document.getElementById("streamR");
+      const mixLiquid = document.getElementById("mixLiquid");
+      const mixVisual = document.getElementById("mixVisual");
+      const precip = document.getElementById("precipitate");
+      const bubbles = document.getElementById("bubbles");
+
+      bubbles.classList.remove("active");
+      mixVisual.classList.remove("dissolved");
+      mixVisual.innerHTML = "";
+      precip.style.height = "0%";
+      mixLiquid.style.height = "15%";
+
+      beakerA.classList.add("pour-left");
+      beakerB.classList.add("pour-right");
+      await sleep(300);
+      streamL.classList.add("active");
+      streamR.classList.add("active");
+      mixLiquid.style.height = "66%";
+      await sleep(800);
+
+      streamL.classList.remove("active");
+      streamR.classList.remove("active");
+      beakerA.classList.remove("pour-left");
+      beakerB.classList.remove("pour-right");
+
+      const pool = filterReactionsByGrade(state.reactions, state.grade);
+      const res = evaluateReaction(a, b, ind, pool.length ? pool : state.reactions, state.reagents);
+      mixLiquid.style.background = LIQUID_MAP[res.color] || LIQUID_MAP.clear;
+      if (res.bubbles) bubbles.classList.add("active");
+
+      const p = PRECIP_MAP[res.precipitate] || PRECIP_MAP.none;
+      precip.style.height = p.height;
+      precip.style.background = p.bg;
+
+      const solidKey = state.reagents[a]?.state === "solid" ? a : state.reagents[b]?.state === "solid" ? b : null;
+      if (solidKey) {
+        const tmp = document.createElement("div");
+        tmp.innerHTML = `<div class="liquid"></div><div class="visual-layer"></div>`;
+        renderReagentVisual(tmp, solidKey);
+        mixVisual.innerHTML = tmp.querySelector(".visual-layer").innerHTML;
+        if (res.dissolves) setTimeout(() => mixVisual.classList.add("dissolved"), 150);
+      }
+
+      const ph = Math.max(0, Math.min(14, Number(res.ph ?? 7)));
+      document.getElementById("phMarker").style.left = `${(ph / 14) * 100}%`;
+      
+      document.getElemen
+    
+
+      const alertBox = document.getElementById("alertBox");
+      if (res.alert) { alertBox.hidden = false; alertBox.textContent = res.alert; }
+      else { alertBox.hidden = true; }
+      state.busy = false;
+    }
+
+    function renderQuiz() {
+      const box = document.getElementById("quizBox");
+      const items = state.grade === "all" ? state.quiz : state.quiz.filter((q) => q.grade === state.grade);
+      if (!items.length) { box.innerHTML = `<p class="muted">આ ધોરણ માટે હજી પ્રશ્નો નથી.</p>`; return; }
+      let score = 0, answered = 0;
+      box.innerHTML = "";
+      items.forEach((item, idx) => {
+        const wrap = document.createElement("div");
+        wrap.style.marginBottom = "1.2rem";
+        wrap.innerHTML = `<p><strong>${idx + 1}. ${item.qGu}</strong></p>`;
+        const fb = document.createElement("p");
+        fb.className = "muted";
+        item.options.forEach((opt, oi) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "quiz-opt";
+          btn.textContent = opt;
+          btn.addEventListener("click", () => {
+            if (btn.dataset.done) return;
+            answered++;
+            wrap.querySelectorAll(".quiz-opt").forEach((b) => (b.dataset.done = "1"));
+            if (oi === item.answer) { btn.classList.add("ok"); score++; fb.textContent = `સાચું! ${item.reasonGu}`; }
+            else { btn.classList.add("bad"); wrap.querySelectorAll(".quiz-opt")[item.answer]?.classList.add("ok"); fb.textContent = `ખોટું. ${item.reasonGu}`; }
+            if (answered === items.length) {
+              const s = document.createElement("p");
+              s.innerHTML = `<strong>Final Score: ${score} / ${items.length}</strong>`;
+              box.appendChild(s);
+            }
+          });
+          wrap.appendChild(btn);
+        });
+        wrap.appendChild(fb);
+        box.appendChild(wrap);
+      });
+    }
+
+    function initEvents() {
+      document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        t.classList.add("active");
+        const target = document.getElementById(`panel-${t.dataset.tab}`);
+        if (target) target.classList.add("active");
+      }));
+
+      document.querySelectorAll(".grade-btn").forEach((g) => g.addEventListener("click", () => {
+        document.querySelectorAll(".grade-btn").forEach((x) => x.classList.remove("active"));
+        g.classList.add("active");
+        state.grade = g.dataset.grade;
+        document.getElementById("gradeBadge").textContent = `Grade: ${state.grade}`;
+        renderPresets();
+        renderQuiz();
+      }));
+
+      document.getElementById("reagentA").addEventListener("change", syncBeakers);
+      document.getElementById("reagentB").addEventListener("change", syncBeakers);
+      document.getElementById("runBtn").addEventListener("click", runExperiment);
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        document.getElementById("bubbles").classList.remove("active");
+        document.getElementById("precipitate").style.height = "0%";
+        document.getElementById("obsBox").hidden = true;
+        document.getElementById("alertBox").hidden = true;
+        syncBeakers();
+      });
+      document.getElementById("langBtn").addEventListener("click", () => {
+        state.lang = state.lang === "gu" ? "en" : "gu";
+        populateSelects();
+      });
+    }
+
+    initEvents();
+
+    try {
+      const data = await loadLabData();
+      state.reagents = data.reagents || {};
+      state.reactions = Array.isArray(data.reactions) ? data.reactions : [];
+      state.quiz = Array.isArray(data.quiz) ? data.quiz : [];
+      populateSelects();
+      renderPresets();
+      renderQuiz();
+    } catch (err) {
+      console.error("Lab data load error:", err);
+      document.getElementById("presets").innerHTML =
+        `<span class="muted">ડેટા લોડ કરવામાં ભૂલ આવી (Console તપાસો).</span>`;
+    }
+    function formatFormulaHtml(text = "") {
+  return String(text).replace(/([A-Za-z)\]])(\d+)/g, "$1<sub>$2</sub>");
+}
+  </script>
+</body>
+</html>
