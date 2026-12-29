@@ -591,10 +591,13 @@ function toUnicodeSub(text = "") {
   if (state.busy) return;
   state.busy = true;
 const precip = document.getElementById("precip");
+      let a = "";
+let b = "";
+let ind = "";
   try {
-    const a = document.getElementById("reagentA").value;
-    const b = document.getElementById("reagentB").value;
-    const ind = document.getElementById("indicator").value;
+    a = document.getElementById("reagentA").value;
+b = document.getElementById("reagentB").value;
+ind = document.getElementById("indicator").value;
 
     const beakerA = document.getElementById("beakerA");
     const beakerB = document.getElementById("beakerB");
