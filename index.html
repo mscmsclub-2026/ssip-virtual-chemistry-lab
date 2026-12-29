@@ -587,29 +587,44 @@ function toUnicodeSub(text = "") {
       document.getElementById("metaB").textContent = state.reagents[b]?.state ? `અવસ્થા: ${stateLabelGu(state.reagents[b].state)}` : "";
     }
 
-    async function runExperiment() {document.getElementById("equation").innerHTML = formatFormulaHtml(res.equation);
-document.getElementById("ph").textContent = ph;
-document.getElementById("color").textContent = res.color;
+    async function runExperiment() {
+  if (state.busy) return;
+  state.busy = true;
 
-document.getElementById("obsBox").hidden = false;
-document.getElementById("observation").innerHTML = formatFormulaHtml(res.resultGu);
-      if (state.busy) return;
-      state.busy = true;
-      const a = document.getElementById("reagentA").value;
-      const b = document.getElementById("reagentB").value;
-      const ind = document.getElementById("indicator").value;
+  try {
+    const a = document.getElementById("reagentA").value;
+    const b = document.getElementById("reagentB").value;
+    const ind = document.getElementById("indicator").value;
 
-      const beakerA = document.getElementById("beakerA");
-      const beakerB = document.getElementById("beakerB");
-      const streamL = document.getElementById("streamL");
-      const streamR = document.getElementById("streamR");
-      const mixLiquid = document.getElementById("mixLiquid");
-      const mixVisual = document.getElementById("mixVisual");
-      const precip = document.getElementById("precipitate");
-      const bubbles = document.getElementById("bubbles");
+    const beakerA = document.getElementById("beakerA");
+    const beakerB = document.getElementById("beakerB");
+    const streamL = document.getElementById("streamL");
+    const streamR = document.getElementById("streamR");
+    const mixLiquid = document.getElementById("mixLiquid");
+    const mixVisual = document.getElementById("mixVisual");
+    const precip = document.getElementById("precip");
+    const bubbles = document.getElementById("bubbles");
 
-      bubbles.classList.remove("active");
-      mixVisual.classList.remove("dissolved");
+    bubbles.classList.remove("active");
+    mixVisual.classList.remove("dissolved");
+
+    const res =
+      (typeof findReaction === "function" && (await findReaction(a, b, ind))) ||
+      (typeof state !== "undefined" && state.currentReaction) ||
+      {};
+
+    const ph = res.ph ?? "-";
+
+    document.getElementById("equation").innerHTML = formatFormulaHtml(res.equation || "");
+    document.getElementById("ph").textContent = ph;
+    document.getElementById("color").textContent = res.color || "";
+
+    document.getElementById("obsBox").hidden = false;
+    document.getElementById("observation").innerHTML = formatFormulaHtml(res.resultGu || "");
+  } finally {
+    state.busy = false;
+  }
+}
       mixVisual.innerHTML = "";
       precip.style.height = "0%";
       mixLiquid.style.height = "15%";
