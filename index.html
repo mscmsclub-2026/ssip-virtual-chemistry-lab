@@ -646,6 +646,9 @@ function toUnicodeSub(text = "") {
 }
 
       if (mixVisual) mixVisual.innerHTML = "";
+     const precipEl = document.getElementById("precip");
+     if (precipEl) precipEl.style.height = "0%"; // (જે property હોય તે)
+      if (precip) precip.style.height = "0%";
       if (mixLiquid) mixLiquid.style.height = "15%";
       if (beakerA) beakerA.classList.add("pour-left");
       beakerB.classList.add("pour-right");
