@@ -590,7 +590,7 @@ function toUnicodeSub(text = "") {
     async function runExperiment() {
   if (state.busy) return;
   state.busy = true;
-
+const precip = document.getElementById("precip");
   try {
     const a = document.getElementById("reagentA").value;
     const b = document.getElementById("reagentB").value;
@@ -602,7 +602,6 @@ function toUnicodeSub(text = "") {
     const streamR = document.getElementById("streamR");
     const mixLiquid = document.getElementById("mixLiquid");
     const mixVisual = document.getElementById("mixVisual");
-    const precip = document.getElementById("precip");
     const bubbles = document.getElementById("bubbles");
 
     bubbles.classList.remove("active");
@@ -625,11 +624,10 @@ function toUnicodeSub(text = "") {
     state.busy = false;
   }
 
-      mixVisual.innerHTML = "";
-      precip.style.height = "0%";
-      mixLiquid.style.height = "15%";
-
-      beakerA.classList.add("pour-left");
+      if (mixVisual) mixVisual.innerHTML = "";
+      if (precip) precip.style.height = "0%";
+      if (mixLiquid) mixLiquid.style.height = "15%";
+      if (beakerA) beakerA.classList.add("pour-left");
       beakerB.classList.add("pour-right");
       await sleep(300);
       streamL.classList.add("active");
