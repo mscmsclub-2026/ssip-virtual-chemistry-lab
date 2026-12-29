@@ -465,21 +465,36 @@
       aq: "જલીય દ્રાવણ",
       gas: "વાયુ"
     };
+    const SUB_MAP = { "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄", "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉" };
 
     let state = { reagents: {}, reactions: [], quiz: [], grade: "all", lang: "gu", busy: false };
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const $ = (id) => document.getElementById(id);
 
     function stateLabelGu(s) {
       return STATE_GU[s] || s || "";
     }
 
+    function toUnicodeSub(text = "") {
+      return String(text).replace(/([A-Za-z)\]])(\d+)/g, (_, sym, digits) =>
+        sym + digits.replace(/\d/g, (d) => SUB_MAP[d] || d)
+      );
+    }
+
+    function formatFormulaHtml(text = "") {
+      return String(text).replace(/([A-Za-z)\]])(\d+)/g, "$1<sub>$2</sub>");
+    }
+
     function renderReagentVisual(beakerEl, key) {
+      if (!beakerEl) return;
       const r = state.reagents[key];
       const liquidEl = beakerEl.querySelector(".liquid");
       const layerEl = beakerEl.querySelector(".visual-layer");
       beakerEl.querySelectorAll(".gas-tag").forEach((n) => n.remove());
-      layerEl.classList.remove("dissolved");
-      layerEl.innerHTML = "";
+      if (layerEl) {
+        layerEl.classList.remove("dissolved");
+        layerEl.innerHTML = "";
+      }
 
       if (!r) return;
       if (r.state === "gas") {
@@ -488,13 +503,15 @@
         tag.textContent = "વાયુ";
         beakerEl.appendChild(tag);
       }
-      if (r.state === "aq" || r.state === "liquid") {
-        liquidEl.style.height = "62%";
-        liquidEl.style.background = r.color || "rgba(148,163,184,0.35)";
-      } else {
-        liquidEl.style.height = "0%";
+      if (liquidEl) {
+        if (r.state === "aq" || r.state === "liquid") {
+          liquidEl.style.height = "62%";
+          liquidEl.style.background = r.color || "rgba(148,163,184,0.35)";
+        } else {
+          liquidEl.style.height = "0%";
+        }
       }
-      if (r.state === "solid") {
+      if (r.state === "solid" && layerEl) {
         if (r.imageUrl) {
           const img = document.createElement("img");
           img.className = "metal-img";
@@ -529,18 +546,14 @@
         layerEl.appendChild(box);
       }
     }
-const SUB_MAP = { "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄", "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉" };
-function toUnicodeSub(text = "") {
-  return String(text).replace(/([A-Za-z)\]])(\d+)/g, (_, sym, digits) =>
-    sym + digits.replace(/\d/g, (d) => SUB_MAP[d] || d)
-  );
-}
 
     function populateSelects() {
-      const aSel = document.getElementById("reagentA");
-      const bSel = document.getElementById("reagentB");
+      const aSel = $("reagentA");
+      const bSel = $("reagentB");
+      if (!aSel || !bSel) return;
       const prevA = aSel.value, prevB = bSel.value;
-      aSel.innerHTML = ""; bSel.innerHTML = "";
+      aSel.innerHTML = "";
+      bSel.innerHTML = "";
       for (const [id, r] of Object.entries(state.reagents)) {
         const baseName = state.lang === "gu" ? r.nameGu : r.nameEn;
         const formula = toUnicodeSub(r.formula || id);
@@ -555,7 +568,8 @@ function toUnicodeSub(text = "") {
     }
 
     function renderPresets() {
-      const wrap = document.getElementById("presets");
+      const wrap = $("presets");
+      if (!wrap) return;
       const list = filterReactionsByGrade(state.reactions, state.grade);
       wrap.innerHTML = "";
       if (!list.length) {
@@ -570,8 +584,8 @@ function toUnicodeSub(text = "") {
         btn.className = "preset-chip";
         btn.innerHTML = `${formatFormulaHtml(a)} + ${formatFormulaHtml(b)}`;
         btn.addEventListener("click", () => {
-          if (state.reagents[a]) document.getElementById("reagentA").value = a;
-          if (state.reagents[b]) document.getElementById("reagentB").value = b;
+          if (state.reagents[a]) $("reagentA").value = a;
+          if (state.reagents[b]) $("reagentB").value = b;
           syncBeakers();
         });
         wrap.appendChild(btn);
@@ -579,122 +593,140 @@ function toUnicodeSub(text = "") {
     }
 
     function syncBeakers() {
-      const a = document.getElementById("reagentA").value;
-      const b = document.getElementById("reagentB").value;
-      renderReagentVisual(document.getElementById("beakerA"), a);
-      renderReagentVisual(document.getElementById("beakerB"), b);
-      document.getElementById("metaA").textContent = state.reagents[a]?.state ? `અવસ્થા: ${stateLabelGu(state.reagents[a].state)}` : "";
-      document.getElementById("metaB").textContent = state.reagents[b]?.state ? `અવસ્થા: ${stateLabelGu(state.reagents[b].state)}` : "";
+      const a = $("reagentA")?.value || "";
+      const b = $("reagentB")?.value || "";
+      renderReagentVisual($("beakerA"), a);
+      renderReagentVisual($("beakerB"), b);
+      if ($("metaA")) $("metaA").textContent = state.reagents[a]?.state ? `અવસ્થા: ${stateLabelGu(state.reagents[a].state)}` : "";
+      if ($("metaB")) $("metaB").textContent = state.reagents[b]?.state ? `અવસ્થા: ${stateLabelGu(state.reagents[b].state)}` : "";
     }
 
     async function runExperiment() {
-  if (state.busy) return;
-  state.busy = true;
+      if (state.busy) return;
+      state.busy = true;
 
-  const $ = (id) => document.getElementById(id);
-  const a = $("reagentA")?.value ?? "";
-  const b = $("reagentB")?.value ?? "";
-  const ind = $("indicator")?.value ?? "";
+      const a = $("reagentA")?.value ?? "";
+      const b = $("reagentB")?.value ?? "";
+      const ind = $("indicator")?.value ?? "";
 
-  const beakerA = $("beakerA");
-  const beakerB = $("beakerB");
-  const streamL = $("streamL");
-  const streamR = $("streamR");
-  const mixLiquid = $("mixLiquid");
-  const mixVisual = $("mixVisual");
-  const precip = $("precip");
-  const bubbles = $("bubbles");
+      const beakerA = $("beakerA");
+      const beakerB = $("beakerB");
+      const streamL = $("streamL");
+      const streamR = $("streamR");
+      const mixLiquid = $("mixLiquid");
+      const mixVisual = $("mixVisual");
+      const precip = $("precipitate");
+      const bubbles = $("bubbles");
+      const alertBox = $("alertBox");
 
-  try {
-    bubbles?.classList.remove("active");
-    mixVisual?.classList.remove("dissolved");
-    if (mixVisual) mixVisual.innerHTML = "";
-    if (precip) precip.style.height = "0%";
-    if (mixLiquid) mixLiquid.style.height = "15%";
-    beakerA?.classList.add("pour-left");
+      try {
+        bubbles?.classList.remove("active");
+        mixVisual?.classList.remove("dissolved");
+        if (mixVisual) mixVisual.innerHTML = "";
+        if (precip) {
+          precip.style.height = "0%";
+          precip.style.background = "transparent";
+        }
+        if (mixLiquid) mixLiquid.style.height = "15%";
+        if (alertBox) alertBox.hidden = true;
 
-    const rawRes =
-      (typeof findReaction === "function" && (await findReaction(a, b, ind))) ||
-      (typeof reactionsEngine?.findReaction === "function" &&
-        (await reactionsEngine.findReaction(a, b, ind))) ||
-      state?.currentReaction ||
-      {};
+        beakerA?.classList.add("pour-left");
+        beakerB?.classList.add("pour-right");
+        await sleep(300);
 
-    const res = rawRes || {};
-    const eq = res.equation || res.eq || "";
-    const ph = res.ph ?? res.pH ?? "-";
-    const color = res.color || res.resultColor || "";
-    const obs = res.resultGu || res.observationGu || res.observation || "";
+        streamL?.classList.add("active");
+        streamR?.classList.add("active");
+        if (mixLiquid) mixLiquid.style.height = "66%";
+        await sleep(800);
 
-    if ($("equation")) {
-      $("equation").innerHTML =
-        typeof formatFormulaHtml === "function" ? formatFormulaHtml(eq) : eq;
-    }
-    if ($("ph")) $("ph").textContent = ph;
-    if ($("color")) $("color").textContent = color;
+        streamL?.classList.remove("active");
+        streamR?.classList.remove("active");
+        beakerA?.classList.remove("pour-left");
+        beakerB?.classList.remove("pour-right");
 
-    if ($("obsBox")) $("obsBox").hidden = false;
-    if ($("observation")) {
-      $("observation").innerHTML =
-        typeof formatFormulaHtml === "function" ? formatFormulaHtml(obs) : obs;
-    }
-  } catch (err) {
-    console.error("runExperiment error:", err);
-  } finally {
-    state.busy = false;
-  }
-}
+        const pool = filterReactionsByGrade(state.reactions, state.grade);
+        const rawRes = evaluateReaction(
+          a,
+          b,
+          ind,
+          pool?.length ? pool : state.reactions,
+          state.reagents
+        );
+        const res = rawRes || {};
 
-      if (mixVisual) mixVisual.innerHTML = "";
-     const precipEl = document.getElementById("precip");
-     if (precipEl) precipEl.style.height = "0%"; // (જે property હોય તે)
-      if (precip) precip.style.height = "0%";
-      if (mixLiquid) mixLiquid.style.height = "15%";
-      if (beakerA) beakerA.classList.add("pour-left");
-      beakerB.classList.add("pour-right");
-      await sleep(300);
-      streamL.classList.add("active");
-      streamR.classList.add("active");
-      mixLiquid.style.height = "66%";
-      await sleep(800);
+        if (mixLiquid) {
+          mixLiquid.style.background = LIQUID_MAP[res.color] || LIQUID_MAP.clear;
+        }
+        if (res.bubbles) bubbles?.classList.add("active");
+        else bubbles?.classList.remove("active");
 
-      streamL.classList.remove("active");
-      streamR.classList.remove("active");
-      beakerA.classList.remove("pour-left");
-      beakerB.classList.remove("pour-right");
+        const p = PRECIP_MAP[res.precipitate] || PRECIP_MAP.none;
+        if (precip) {
+          precip.style.height = p.height;
+          precip.style.background = p.bg;
+        }
 
-      const pool = filterReactionsByGrade(state.reactions, state.grade);
-      const res = evaluateReaction(a, b, ind, pool.length ? pool : state.reactions, state.reagents);
-      mixLiquid.style.background = LIQUID_MAP[res.color] || LIQUID_MAP.clear;
-      if (res.bubbles) bubbles.classList.add("active");
+        const solidKey =
+          state?.reagents?.[a]?.state === "solid"
+            ? a
+            : state?.reagents?.[b]?.state === "solid"
+              ? b
+              : null;
 
-      const p = PRECIP_MAP[res.precipitate] || PRECIP_MAP.none;
-      precip.style.height = p.height;
-      precip.style.background = p.bg;
+        if (solidKey && mixVisual) {
+          const tmp = document.createElement("div");
+          tmp.innerHTML = `<div class="liquid"></div><div class="visual-layer"></div>`;
+          renderReagentVisual(tmp, solidKey);
+          const layer = tmp.querySelector(".visual-layer");
+          if (layer) mixVisual.innerHTML = layer.innerHTML;
+          if (res.dissolves) {
+            setTimeout(() => mixVisual?.classList.add("dissolved"), 150);
+          }
+        }
 
-      const solidKey = state.reagents[a]?.state === "solid" ? a : state.reagents[b]?.state === "solid" ? b : null;
-      if (solidKey) {
-        const tmp = document.createElement("div");
-        tmp.innerHTML = `<div class="liquid"></div><div class="visual-layer"></div>`;
-        renderReagentVisual(tmp, solidKey);
-        mixVisual.innerHTML = tmp.querySelector(".visual-layer").innerHTML;
-        if (res.dissolves) setTimeout(() => mixVisual.classList.add("dissolved"), 150);
+        const phNum = Number(res.ph ?? 7);
+        const safePh = Number.isFinite(phNum) ? Math.max(0, Math.min(14, phNum)) : 7;
+        if ($("phMarker")) $("phMarker").style.left = `${(safePh / 14) * 100}%`;
+
+        const eq = res.equation || res.eq || "—";
+        const phText = res.ph ?? res.pH ?? "—";
+        const colorText = res.color || res.resultColor || "—";
+        const obs = res.resultGu || res.observationGu || res.observation || "";
+
+        if ($("equation")) $("equation").innerHTML = formatFormulaHtml(eq);
+        if ($("ph")) $("ph").textContent = String(phText);
+        if ($("color")) $("color").textContent = String(colorText);
+
+        if ($("obsBox")) $("obsBox").hidden = !obs;
+        if ($("observation")) $("observation").innerHTML = formatFormulaHtml(obs);
+
+        if (alertBox) {
+          if (res.alert) {
+            alertBox.hidden = false;
+            alertBox.textContent = res.alert;
+          } else {
+            alertBox.hidden = true;
+            alertBox.textContent = "";
+          }
+        }
+      } catch (err) {
+        console.error("runExperiment error:", err);
+        if (alertBox) {
+          alertBox.hidden = false;
+          alertBox.textContent = "પ્રયોગ ચલાવવામાં ભૂલ આવી (Console તપાસો).";
+        }
+      } finally {
+        streamL?.classList.remove("active");
+        streamR?.classList.remove("active");
+        beakerA?.classList.remove("pour-left");
+        beakerB?.classList.remove("pour-right");
+        state.busy = false;
       }
-
-      const ph = Math.max(0, Math.min(14, Number(res.ph ?? 7)));
-      document.getElementById("phMarker").style.left = `${(ph / 14) * 100}%`;
-      
-      document.getElemen
-    
-
-      const alertBox = document.getElementById("alertBox");
-      if (res.alert) { alertBox.hidden = false; alertBox.textContent = res.alert; }
-      else { alertBox.hidden = true; }
-      state.busy = false;
-    
+    }
 
     function renderQuiz() {
-      const box = document.getElementById("quizBox");
+      const box = $("quizBox");
+      if (!box) return;
       const items = state.grade === "all" ? state.quiz : state.quiz.filter((q) => q.grade === state.grade);
       if (!items.length) { box.innerHTML = `<p class="muted">આ ધોરણ માટે હજી પ્રશ્નો નથી.</p>`; return; }
       let score = 0, answered = 0;
@@ -734,7 +766,7 @@ function toUnicodeSub(text = "") {
         document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
         document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
         t.classList.add("active");
-        const target = document.getElementById(`panel-${t.dataset.tab}`);
+        const target = $(`panel-${t.dataset.tab}`);
         if (target) target.classList.add("active");
       }));
 
@@ -742,22 +774,36 @@ function toUnicodeSub(text = "") {
         document.querySelectorAll(".grade-btn").forEach((x) => x.classList.remove("active"));
         g.classList.add("active");
         state.grade = g.dataset.grade;
-        document.getElementById("gradeBadge").textContent = `Grade: ${state.grade}`;
+        if ($("gradeBadge")) $("gradeBadge").textContent = `Grade: ${state.grade}`;
         renderPresets();
         renderQuiz();
       }));
 
-      document.getElementById("reagentA").addEventListener("change", syncBeakers);
-      document.getElementById("reagentB").addEventListener("change", syncBeakers);
-      document.getElementById("runBtn").addEventListener("click", runExperiment);
-      document.getElementById("resetBtn").addEventListener("click", () => {
-        document.getElementById("bubbles").classList.remove("active");
-        document.getElementById("precipitate").style.height = "0%";
-        document.getElementById("obsBox").hidden = true;
-        document.getElementById("alertBox").hidden = true;
+      $("reagentA")?.addEventListener("change", syncBeakers);
+      $("reagentB")?.addEventListener("change", syncBeakers);
+      $("runBtn")?.addEventListener("click", runExperiment);
+      $("resetBtn")?.addEventListener("click", () => {
+        $("bubbles")?.classList.remove("active");
+        if ($("precipitate")) {
+          $("precipitate").style.height = "0%";
+          $("precipitate").style.background = "transparent";
+        }
+        if ($("mixVisual")) {
+          $("mixVisual").classList.remove("dissolved");
+          $("mixVisual").innerHTML = "";
+        }
+        if ($("mixLiquid")) {
+          $("mixLiquid").style.height = "14%";
+          $("mixLiquid").style.background = "rgba(148,163,184,0.25)";
+        }
+        if ($("equation")) $("equation").textContent = "—";
+        if ($("ph")) $("ph").textContent = "—";
+        if ($("color")) $("color").textContent = "—";
+        if ($("obsBox")) $("obsBox").hidden = true;
+        if ($("alertBox")) $("alertBox").hidden = true;
         syncBeakers();
       });
-      document.getElementById("langBtn").addEventListener("click", () => {
+      $("langBtn")?.addEventListener("click", () => {
         state.lang = state.lang === "gu" ? "en" : "gu";
         populateSelects();
       });
@@ -775,12 +821,10 @@ function toUnicodeSub(text = "") {
       renderQuiz();
     } catch (err) {
       console.error("Lab data load error:", err);
-      document.getElementById("presets").innerHTML =
-        `<span class="muted">ડેટા લોડ કરવામાં ભૂલ આવી (Console તપાસો).</span>`;
+      if ($("presets")) {
+        $("presets").innerHTML = `<span class="muted">ડેટા લોડ કરવામાં ભૂલ આવી (Console તપાસો).</span>`;
+      }
     }
-    function formatFormulaHtml(text = "") {
-  return String(text).replace(/([A-Za-z)\]])(\d+)/g, "$1<sub>$2</sub>");
-}
   </script>
 </body>
 </html>
